@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Okeyland - Online Okey</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+        
+        /* Giriş Ekranı */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .logo {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(45deg, #f39c12, #e74c3c, #f39c12);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s ease infinite;
+            margin-bottom: 10px;
+        }
+        
+        @keyframes shine {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        input {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 1.1rem;
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 15px;
+            border: 2px solid transparent;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #f39c12;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #f39c12, #e74c3c);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Oyun Ekranı */
+        .game-screen {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* Okey Masası (Yeşil keçe) */
+        .table {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at center, #1e5631 0%, #0d3320 100%);
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.5);
+        }
+        
+        /* Masadaki oyuncular */
+        .player {
+            position: absolute;
+            text-align: center;
+            padding: 10px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 15px;
+            min-width: 100px;
+        }
+        
+        .player.top { top: 10px; left: 50%; transform: translateX(-50%); }
+        .player.left { left: 10px; top: 50%; transform: translateY(-50%); }
+        .player.right { right: 10px; top: 50%; transform: translateY(-50%); }
+        
+        .player-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin: 0 auto 5px;
+            border: 3px solid #f39c12;
+        }
+        
+        /* Masa Ortası */
+        .table-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+        }
+        
+        .deck, .discard-pile {
+            position: absolute;
+            width: 60px;
+            height: 85px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .deck {
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 2px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .deck::after {
+            content: '🎴';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+        }
+        
+        .deck-count {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        .discard-pile {
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.1);
+            border: 2px dashed rgba(255,255,255,0.3);
+        }
+        
+        /* OKEY TAŞLARI */
+        .tile {
+            width: 45px;
+            height: 65px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 
+                0 4px 6px rgba(0,0,0,0.3),
+                inset 0 2px 4px rgba(255,255,255,0.3),
+                inset 0 -2px 4px rgba(0,0,0,0.2);
+            border: 1px solid rgba(0,0,0,0.2);
+            position: relative;
+        }
+        
+        .tile::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            right: 3px;
+            bottom: 3px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .tile:active { transform: scale(0.95); }
+        .tile.selected { 
+            transform: translateY(-15px); 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4), 0 0 20px #f39c12;
+        }
+        
+        /* Renkler */
+        .tile-red { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #c0392b 100%);
+            color: white;
+        }
+        .tile-blue { 
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+        }
+        .tile-yellow { 
+            background: linear-gradient(135deg, #fdcb6e 0%, #f39c12 100%);
+            color: #2d3436;
+        }
+        .tile-black { 
+            background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+            color: white;
+        }
+        .tile-joker { 
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+            color: white;
+        }
+        
+        /* OKEY İŞARETİ */
+        .tile.okey {
+            box-shadow: 0 0 0 3px #00b894, 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .tile.okey::after {
+            content: '⭐';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 0.8rem;
+        }
+        
+        /* ISTAKA (Oyuncunun eli) */
+        .istaka {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.7));
+            padding: 20px 10px 30px;
+            border-top: 3px solid #5d3a1a;
+        }
+        
+        .istaka-inner {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .istaka-label {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        /* Bilgi Çubuğu */
+        .info-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .turn-indicator {
+            background: #f39c12;
+            color: black;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        /* Butonlar */
+        .game-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #e74c3c;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        .game-btn.primary {
+            background: #00b894;
+        }
+        
+        /* Bildirim */
+        .notification {
+            position: fixed;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            padding: 15px 30px;
+            border-radius: 10px;
+            border-left: 4px solid #f39c12;
+            z-index: 1000;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GİRİŞ EKRANI -->
+    <div class="login-screen" id="loginScreen">
+        <div class="logo">🎮</div>
+        <h1>OKEYLAND</h1>
+        <p class="subtitle">101 Katlamalı • Çift Zincirleme</p>
+        <input type="text" id="username" placeholder="Kullanıcı adınız" maxlength="15">
+        <button class="btn" onclick="startGame()">MASAYA OTUR</button>
+        <p style="margin-top: 30px; color: #666; font-size: 0.9rem;">
+            Geliştirici: Sinan Özekinci
+        </p>
+    </div>
+
+    <!-- OYUN EKRANI -->
+    <div class="game-screen" id="gameScreen">
+        <!-- Üst Bilgi Çubuğu -->
+        <div class="info-bar">
+            <span id="playerName">Oyuncu</span>
+            <span class="turn-indicator" id="turnIndicator">Sıra: Sizde</span>
+            <span id="score">0 Puan</span>
+        </div>
+
+        <!-- Okey Masası -->
+        <div class="table">
+            <!-- Diğer Oyuncular -->
+            <div class="player top">
+                <div class="player-avatar">👤</div>
+                <div>Rakip 2</div>
+                <small>14 taş</small>
+            </div>
+            <div class="player left">
+                <div class="player-avatar">👤</div>
+                <div>Rakip 1</div>
+                <small>14 taş</small>
+            </div>
+            <div class="player right">
+                <div class="player-avatar">👤</div>
+                <div>Rakip 3</div>
+                <small>14 taş</small>
+            </div>
+
+            <!-- Masa Ortası -->
+            <div class="table-center">
+                <div class="deck" onclick="drawCard()">
+                    <div class="deck-count">106</div>
+                </div>
+                <div class="discard-pile" id="discardPile"></div>
+            </div>
+        </div>
+
+        <!-- ISTAKA (Benim Elim) -->
+        <div class="istaka">
+            <div class="istaka-label">🎯 Istakanız (Taş seçmek için dokunun)</div>
+            <div class="istaka-inner" id="myHand"></div>
+            
+            <!-- Kontrol Butonları -->
+            <div style="text-align: center; margin-top: 15px;">
+                <button class="game-btn primary" onclick="throwTile()">Seçili Taşı At</button>
+                <button class="game-btn" onclick="sortHand()">Sırala</button>
+                <button class="game-btn" onclick="toggleCift()">Çift Modu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myHand = [];
+        let selectedTile = null;
+        let isCiftMode = false;
+        let currentPlayer = 'Oyuncu';
+
+        // Oyunu Başlat
+        function startGame() {
+            const name = document.getElementById('username').value.trim();
+            if (!name) {
+                alert('Lütfen kullanıcı adı girin!');
+                return;
+            }
+            
+            currentPlayer = name;
+            document.getElementById('playerName').textContent = name;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            
+            // İlk eli dağıt
+            dealInitialHand();
+        }
+
+        // İlk El Dağıtımı
+        function dealInitialHand() {
+            const colors = ['red', 'blue', 'yellow', 'black'];
+            const values = [1,2,3,4,5,6,7,8,9,10,11,12,13];
+            
+            // 15 taş (ilk oyuncu)
+            for (let i = 0; i < 15; i++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const value = values[Math.floor(Math.random() * values.length)];
+                const isOkey = Math.random() > 0.9; // %10 okey şansı
+                
+                myHand.push({
+                    id: 'tile-' + i,
+                    color: color,
+                    value: value,
+                    isOkey: isOkey
+                });
+            }
+            
+            renderHand();
+            showNotification('🎮 Oyun başladı! İlk taşınızı atın.');
+        }
+
+        // Eli Göster (Istaka)
+        function renderHand() {
+            const container = document.getElementById('myHand');
+            container.innerHTML = '';
+            
+            myHand.forEach((tile, index) => {
+                const div = document.createElement('div');
+                div.className = `tile tile-${tile.color} ${tile.isOkey ? 'okey' : ''} ${selectedTile === index ? 'selected' : ''}`;
+                div.textContent = tile.value;
+                div.onclick = () => selectTile(index);
+                container.appendChild(div);
+            });
+        }
+
+        // Taş Seç
+        function selectTile(index) {
+            if (selectedTile === index) {
+                selectedTile = null; // Seçimi kaldır
+            } else {
+                selectedTile = index;
+            }
+            renderHand();
+        }
+
+        // Taş At
+        function throwTile() {
+            if (selectedTile === null) {
+                showNotification('⚠️ Önce bir taş seçin!');
+                return;
+            }
+            
+            const tile = myHand[selectedTile];
+            myHand.splice(selectedTile, 1);
+            selectedTile = null;
+            
+            // Atılan taşı göster
+            const discard = document.getElementById('discardPile');
+            discard.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = `tile tile-${tile.color} ${tile.isOkey ? 'okey' : ''}`;
+            div.style.cssText = 'width: 60px; height: 85px; font-size: 1.5rem;';
+            div.textContent = tile.value;
+            discard.appendChild(div);
+            
+            renderHand();
+            showNotification(`🎯 ${tile.value} ${tile.color} atıldı!`);
+        }
+
+        // Desteden Çek
+        function drawCard() {
+            const colors = ['red', 'blue', 'yellow', 'black'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const value = Math.floor(Math.random() * 13) + 1;
+            
+            myHand.push({
+                id: 'tile-' + Date.now(),
+                color: color,
+                value: value,
+                isOkey: false
+            });
+            
+            renderHand();
+            showNotification('🎴 Desteden çektiniz!');
+        }
+
+        // Taşları Sırala
+        function sortHand() {
+            myHand.sort((a, b) => {
+                if (a.color !== b.color) {
+                    const colorOrder = {red: 0, blue: 1, yellow: 2, black: 3};
+                    return colorOrder[a.color] - colorOrder[b.color];
+                }
+                return a.value - b.value;
+            });
+            renderHand();
+            showNotification('📊 Taşlar sıralandı!');
+        }
+
+        // Çift Modu
+        function toggleCift() {
+            isCiftMode = !isCiftMode;
+            showNotification(isCiftMode ? '🔥 ÇİFT MODU AKTİF!' : 'Normal mod');
+        }
+
+        // Bildirim Göster
+        function showNotification(msg) {
+            const existing = document.querySelector('.notification');
+            if (existing) existing.remove();
+            
+            const div = document.createElement('div');
+            div.className = 'notification';
+            div.textContent = msg;
+            document.body.appendChild(div);
+            
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        // Enter ile giriş
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') startGame();
+        });
+    </script>
+
+</body>
+</html>
